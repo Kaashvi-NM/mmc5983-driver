@@ -10,6 +10,7 @@
   *           + Time Complementary signal break and dead time configuration
   *           + Time Master and Slave synchronization configuration
   *           + Time Output Compare/PWM Channel Configuration (for channels 5 and 6)
+  *           + Time OCRef clear configuration
   *           + Timer remapping capabilities configuration
   *           + Timer encoder index configuration
   ******************************************************************************
