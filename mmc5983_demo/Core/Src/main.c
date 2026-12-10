@@ -21,6 +21,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "mmc5983.h"
 
 /* USER CODE END Includes */
 
@@ -44,6 +45,9 @@
 I2C_HandleTypeDef hi2c1;
 
 /* USER CODE BEGIN PV */
+MMC5983_Handle mag;                 /* our magnetometer driver's notebook */
+MMC5983_Status mag_status;          /* last result, so we can look at it in the debugger */
+volatile float mag_x_T, mag_y_T, mag_z_T;   /* latest field in tesla */
 
 /* USER CODE END PV */
 
@@ -91,7 +95,7 @@ int main(void)
   MX_GPIO_Init();
   MX_I2C1_Init();
   /* USER CODE BEGIN 2 */
-
+  mag_status = MMC5983_Init(&mag, &hi2c1);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -101,6 +105,14 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+	  bool fresh = false;
+	  mag_status = MMC5983_Poll(&mag, &fresh);
+	  if (fresh) {
+	      mag_x_T = mag.field.x;
+	      mag_y_T = mag.field.y;
+	      mag_z_T = mag.field.z;
+	  }
+	  HAL_Delay(1);   /* demo only: don't hammer the bus */
   }
   /* USER CODE END 3 */
 }
