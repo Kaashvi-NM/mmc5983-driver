@@ -86,3 +86,35 @@ MMC5983_Status MMC5983_ReadRaw(MMC5983_Handle *dev, MMC5983_Raw *raw)
     MMC5983_UnpackRaw(buf, raw);
     return MMC5983_OK;
 }
+MMC5983_Status MMC5983_Poll(MMC5983_Handle *dev, bool *new_sample)
+{
+    MMC5983_Status s;
+    *new_sample = false;
+
+    if (dev->state == MMC5983_STATE_IDLE) {
+        /* Nothing running: start a measurement and come back later */
+        s = MMC5983_StartMeasurement(dev);
+        if (s == MMC5983_OK)
+            dev->state = MMC5983_STATE_MEASURING;
+        return s;
+    }
+
+    /* A measurement is running: is it finished yet? */
+    bool done = false;
+    s = MMC5983_IsMeasurementDone(dev, &done);
+    if (s != MMC5983_OK)
+        return s;
+    if (!done)
+        return MMC5983_OK;            /* not yet: return immediately, try again later */
+
+    /* Finished: read, convert, store, and get ready for the next one */
+    MMC5983_Raw raw;
+    s = MMC5983_ReadRaw(dev, &raw);
+    if (s != MMC5983_OK)
+        return s;
+
+    MMC5983_RawToTesla(&raw, &dev->field);
+    dev->state = MMC5983_STATE_IDLE;
+    *new_sample = true;
+    return MMC5983_OK;
+}
