@@ -60,3 +60,29 @@ MMC5983_Status MMC5983_Init(MMC5983_Handle *dev, I2C_HandleTypeDef *hi2c)
 
     return MMC5983_SoftReset(dev);            /* known clean state */
 }
+MMC5983_Status MMC5983_StartMeasurement(MMC5983_Handle *dev)
+{
+    return mmc5983_write_reg(dev, MMC5983_REG_CTRL0, MMC5983_CTRL0_TM_M);
+}
+
+MMC5983_Status MMC5983_IsMeasurementDone(MMC5983_Handle *dev, bool *done)
+{
+    uint8_t status = 0;
+    MMC5983_Status s = mmc5983_read_regs(dev, MMC5983_REG_STATUS, &status, 1);
+    if (s != MMC5983_OK)
+        return s;
+
+    *done = (status & MMC5983_STATUS_MEAS_M_DONE) != 0;
+    return MMC5983_OK;
+}
+
+MMC5983_Status MMC5983_ReadRaw(MMC5983_Handle *dev, MMC5983_Raw *raw)
+{
+    uint8_t buf[7];   /* X high, X mid, Y high, Y mid, Z high, Z mid, leftover bits */
+    MMC5983_Status s = mmc5983_read_regs(dev, MMC5983_REG_XOUT0, buf, 7);
+    if (s != MMC5983_OK)
+        return s;
+
+    MMC5983_UnpackRaw(buf, raw);
+    return MMC5983_OK;
+}
